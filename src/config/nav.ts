@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShoppingCart, Building2, LineChart, FileBarChart, Receipt, Landmark, Users, Network,
-  ShieldCheck, Trophy, Coins, Bell, ScrollText, Settings, type LucideIcon,
+  ShieldCheck, Trophy, Bot, Coins, Bell, ScrollText, Settings, type LucideIcon,
 } from 'lucide-react';
 import type { PermissionModule } from '@/lib/permissions';
 
@@ -17,6 +17,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Business Entities', path: '/entities', icon: Building2, module: 'business_entities', phase: 2, description: 'Manage businesses and their financial settings' },
   { label: 'Sales Performance', path: '/sales-performance', icon: LineChart, module: 'sales_performance', phase: 9, description: 'Period and business analysis of sales and profit' },
   { label: 'Race Course', path: '/race-course', icon: Trophy, module: 'sales_performance', phase: 9, description: 'Zeenex Mart vs Zeepets: who is winning on profit and sales' },
+  { label: 'AI Team', path: '/ai-team', icon: Bot, module: 'settings', phase: 12, description: 'AI employees: reports, approvals and content ideas' },
   { label: 'Reports & Analytics', path: '/reports', icon: FileBarChart, module: 'reports', phase: 9, description: 'Excel and PDF reports' },
   { label: 'Business Expenses', path: '/expenses', icon: Receipt, module: 'expenses', phase: 6, description: 'One-time and recurring operating expenses' },
   { label: 'Financial Closing', path: '/shareholders/closing', icon: Landmark, module: 'financial_closing', phase: 7, description: 'Calculate, approve and close each month' },

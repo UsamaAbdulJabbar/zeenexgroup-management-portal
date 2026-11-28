@@ -8,15 +8,15 @@ import { ErrorState, PageHeader } from '@/components/common/PageHeader';
 import { supabase, errorMessage } from '@/services/supabase/client';
 import { PERMISSION_MODULES as MODULES } from '@/lib/permissions';
 
-type Tab = 'general' | 'notifications' | 'roles';
+type Tab = 'general' | 'notifications' | 'email' | 'roles';
 const ok = <T,>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data as T; };
 export function useSettings() { return useQuery({ queryKey: ['settings'], queryFn: async () => Object.fromEntries(ok(await supabase.from('system_settings').select('key,value')).map((r: { key: string; value: unknown }) => [r.key, r.value])) as Record<string, unknown> }); }
 
 export default function SettingsPage() {
   const [tab, setTab] = React.useState<Tab>('general'); const { can } = useAuth();
   return <div className="space-y-5"><PageHeader title="Settings" description="Company information, reporting preferences, notification thresholds, and roles & permissions." />
-    <div role="tablist" className="flex gap-1 border-b border-border">{([['general', 'General'], ['notifications', 'Notifications'], ['roles', 'Roles & permissions']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === k ? 'border-primary' : 'border-transparent text-muted-foreground'}`}>{l}</button>)}</div>
-    {tab === 'general' && <General canEdit={can('settings', 'edit')} />}{tab === 'notifications' && <NotifSettings canEdit={can('settings', 'edit')} />}{tab === 'roles' && <Roles canEdit={can('settings', 'edit')} />}</div>;
+    <div role="tablist" className="flex gap-1 border-b border-border">{([['general', 'General'], ['notifications', 'Notifications'], ['email', 'Email'], ['roles', 'Roles & permissions']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === k ? 'border-primary' : 'border-transparent text-muted-foreground'}`}>{l}</button>)}</div>
+    {tab === 'general' && <General canEdit={can('settings', 'edit')} />}{tab === 'notifications' && <NotifSettings canEdit={can('settings', 'edit')} />}{tab === 'email' && <EmailSettings canEdit={can('settings', 'edit')} />}{tab === 'roles' && <Roles canEdit={can('settings', 'edit')} />}</div>;
 }
 
 function useSave() { const qc = useQueryClient(); return useMutation({ mutationFn: async (kv: Record<string, unknown>) => { for (const [key, value] of Object.entries(kv)) { const { error } = await supabase.from('system_settings').upsert({ key, value }); if (error) throw new Error(error.message); } }, onSuccess: () => { void qc.invalidateQueries({ queryKey: ['settings'] }); } }); }
@@ -68,4 +68,37 @@ function Roles({ canEdit }: { canEdit: boolean }) {
     <Card className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-border text-left"><th className="p-3">Module</th>{actions.map((a) => <th key={a} className="p-3 text-center capitalize">{a}</th>)}</tr></thead><tbody>
       {MODULES.map((m) => <tr key={m} className="border-b border-border last:border-0"><td className="p-3 font-medium">{m.replace(/_/g, ' ')}</td>{actions.map((a) => { const p = perms.find((x) => x.module === m && x.action === a); return <td key={a} className="p-3 text-center">{p ? <input type="checkbox" aria-label={`${m} ${a}`} checked={role?.is_super ? true : has(p.id)} disabled={locked || run.isPending} onChange={() => toggle(p)} /> : <span className="text-muted-foreground">–</span>}</td>; })}</tr>)}</tbody></table></Card>
     <p className="text-xs text-muted-foreground">You can only grant permissions you hold yourself. Super Admin and system roles cannot be edited; changes apply immediately at the database level.</p></div>;
+}
+
+
+interface EmailCfg { daily_report_enabled: boolean; daily_report_recipients: string; payout_emails_enabled: boolean }
+function EmailSettings({ canEdit }: { canEdit: boolean }) {
+  const s = useSettings(); const save = useSave(); const [v, setV] = React.useState<EmailCfg | null>(null); const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
+  React.useEffect(() => { if (s.data && !v) { const c = (s.data.email_settings ?? {}) as Partial<EmailCfg>; setV({ daily_report_enabled: c.daily_report_enabled !== false, daily_report_recipients: c.daily_report_recipients ?? '', payout_emails_enabled: c.payout_emails_enabled !== false }); } }, [s.data, v]);
+  const logQ = useQuery({ queryKey: ['email-log'], queryFn: async () => ok(await supabase.from('email_log').select('id,kind,to_email,subject,status,error,created_at').order('created_at', { ascending: false }).limit(10)) as { id: string; kind: string; to_email: string; subject: string; status: string; error: string | null; created_at: string }[] });
+  const test = useMutation({
+    mutationFn: async () => { const { data, error } = await supabase.functions.invoke('daily-report', { body: {} }); if (error) throw new Error(error.message); if (data && data.ok === false) throw new Error(String(data.error ?? (data.failed ?? []).join('; ') ?? 'Failed')); return data as { sent?: string[]; skipped?: string }; },
+    onSuccess: (d) => { setMsg({ ok: true, text: d.sent?.length ? `Test report sent to ${d.sent.join(', ')}` : String(d.skipped ?? 'Done') }); void logQ.refetch(); }, onError: (e) => setMsg({ ok: false, text: errorMessage(e) }),
+  });
+  if (s.error) return <ErrorState message={errorMessage(s.error)} />; if (!v) return null;
+  const Row = ({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (b: boolean) => void }) => (
+    <label className="flex items-start gap-3 rounded-2xl bg-muted/50 p-3"><input type="checkbox" className="mt-1 h-4 w-4" disabled={!canEdit} checked={checked} onChange={(e) => onChange(e.target.checked)} /><span><span className="block text-sm font-medium">{label}</span><span className="block text-xs text-muted-foreground">{hint}</span></span></label>);
+  return <div className="grid gap-4 lg:grid-cols-2">
+    <Card><CardHeader><CardTitle>Email notifications</CardTitle></CardHeader><CardContent className="space-y-3">
+      <Row label="Daily profit report to admins" hint="Every evening: today's orders, sales and profit for each business, plus this month so far." checked={v.daily_report_enabled} onChange={(b) => setV({ ...v, daily_report_enabled: b })} />
+      <Field label="Report recipients" htmlFor="e-rec" hint="Separate several emails with commas."><Input id="e-rec" disabled={!canEdit} placeholder="usama@example.com, yousra@example.com" value={v.daily_report_recipients} onChange={(e) => setV({ ...v, daily_report_recipients: e.target.value })} /></Field>
+      <Row label="Email shareholders when a payout is released" hint="A receipt with the amount, month and payment details goes to the shareholder's saved email address." checked={v.payout_emails_enabled} onChange={(b) => setV({ ...v, payout_emails_enabled: b })} />
+      <div className="flex flex-wrap gap-2">
+        {canEdit && <Button loading={save.isPending} onClick={() => save.mutate({ email_settings: v }, { onSuccess: () => setMsg({ ok: true, text: 'Saved.' }) })}>Save</Button>}
+        {canEdit && <Button variant="outline" loading={test.isPending} onClick={() => { setMsg(null); test.mutate(); }}>Send test report now</Button>}
+      </div>
+      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-emerald-600' : 'text-destructive'}`}>{msg.text}</p>}
+      {save.error && <p role="alert" className="text-sm text-destructive">{errorMessage(save.error)}</p>}
+      <p className="text-xs text-muted-foreground">Save first, then use "Send test report now" to check that mail arrives. Sending needs the Gmail (SMTP_USER + SMTP_PASSWORD) or Resend secrets in Supabase.</p>
+    </CardContent></Card>
+    <Card><CardHeader><CardTitle>Recent emails</CardTitle></CardHeader><CardContent className="space-y-2">
+      {(logQ.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">No emails sent yet.</p>}
+      {(logQ.data ?? []).map((l) => <div key={l.id} className="flex items-start justify-between gap-3 rounded-2xl bg-muted/50 px-3 py-2 text-sm"><div className="min-w-0"><div className="truncate font-medium">{l.subject}</div><div className="truncate text-xs text-muted-foreground">{l.to_email} · {new Date(l.created_at).toLocaleString('en-GB')}{l.error ? ` · ${l.error.slice(0, 80)}` : ''}</div></div><Badge>{l.status}</Badge></div>)}
+    </CardContent></Card>
+  </div>;
 }

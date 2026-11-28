@@ -16,7 +16,12 @@ export const listRules = async () => ok(await supabase.from('shareholder_allocat
 export const setRules = async (from: string, rules: { party_type: string; shareholder_id: string | null; percentage: number }[]) => ok(await supabase.rpc('set_allocation_rules', { p_effective_from: from, p_rules: rules }));
 export const shareholderAllocations = async (id: string) => ok(await supabase.from('profit_allocations').select('*').eq('shareholder_id', id).neq('status', 'void').order('period_month', { ascending: false })) as Allocation[];
 export const shareholderPayments = async (id: string) => ok(await supabase.from('shareholder_payments').select('*').eq('shareholder_id', id).order('paid_at', { ascending: false })) as Payment[];
-export const pay = async (allocation: string, amount: number, date: string, method: string, reference: string, notes: string) => ok(await supabase.rpc('record_shareholder_payment', { p_allocation_id: allocation, p_amount: amount, p_date: date, p_method: method || null, p_reference: reference || null, p_notes: notes || null }));
+export const pay = async (allocation: string, amount: number, date: string, method: string, reference: string, notes: string) => {
+  const paymentId = ok(await supabase.rpc('record_shareholder_payment', { p_allocation_id: allocation, p_amount: amount, p_date: date, p_method: method || null, p_reference: reference || null, p_notes: notes || null }));
+  // Payout receipt email to the shareholder. Best effort: a mail problem must never undo or block a recorded payment.
+  if (paymentId) void supabase.functions.invoke('send-payout-email', { body: { payment_id: paymentId } }).catch(() => undefined);
+  return paymentId;
+};
 export const review = async (m: string) => ok(await supabase.rpc('get_month_review', { p_month: m })) as MonthReview;
 export const calculate = async (m: string) => ok(await supabase.rpc('calculate_month_distribution', { p_month: m }));
 export const approve = async (m: string) => ok(await supabase.rpc('approve_month_allocations', { p_month: m })) as number;
