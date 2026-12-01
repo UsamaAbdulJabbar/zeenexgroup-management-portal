@@ -1,3 +1,4 @@
+import { TasksSummaryCard } from '@/modules/tasks/TasksSummaryCard';
 import * as React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp } from 'lucide-react';
@@ -90,6 +91,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Dashboard" description="Live figures from your database. Cancelled and archived orders are excluded from revenue and costs." actions={<Button variant="outline" onClick={() => void exportPdf()}><Download className="mr-1 h-4 w-4" />PDF</Button>} />
+      <TasksSummaryCard />
       <PeriodFilter state={f} />
       {f.error && <p role="alert" className="text-sm text-warning">{f.error}</p>}
 

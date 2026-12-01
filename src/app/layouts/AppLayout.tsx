@@ -24,7 +24,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
 
 function SideNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const { can } = useAuth();
-  const items = NAV_ITEMS.filter((n) => can(n.module, 'view'));
+  const items = NAV_ITEMS.filter((n) => (!n.module || can(n.module, 'view')));
   return (
     <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto px-3 pb-3 pt-1">
       {items.map((n) => (
@@ -54,7 +54,7 @@ function GlobalSearch() {
   const term = q.trim().toLowerCase();
   const results = React.useMemo(() => {
     if (!term) return [];
-    const pages = NAV_ITEMS.filter((n) => can(n.module, 'view') && n.label.toLowerCase().includes(term))
+    const pages = NAV_ITEMS.filter((n) => (!n.module || can(n.module, 'view')) && n.label.toLowerCase().includes(term))
       .map((n) => ({ key: n.path, label: n.label, kind: 'Page', to: n.path, icon: n.icon }));
     const ents = (entities.data ?? []).filter((e) => e.name.toLowerCase().includes(term) || (e.domain ?? '').toLowerCase().includes(term))
       .map((e) => ({ key: e.id, label: e.name, kind: 'Business', to: `/entities/${e.id}`, icon: Building2 }));

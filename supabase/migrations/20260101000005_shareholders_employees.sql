@@ -22,7 +22,7 @@ create table public.shareholder_allocation_rules (
   created_by uuid references public.profiles(id),
   created_at timestamptz not null default now(),
   check ((party_type = 'shareholder') = (shareholder_id is not null))
-);
+);Or 
 
 create table public.monthly_financial_closures (
   id uuid primary key default gen_random_uuid(),

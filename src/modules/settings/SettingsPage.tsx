@@ -71,10 +71,10 @@ function Roles({ canEdit }: { canEdit: boolean }) {
 }
 
 
-interface EmailCfg { daily_report_enabled: boolean; daily_report_recipients: string; payout_emails_enabled: boolean }
+interface EmailCfg { daily_report_enabled: boolean; daily_report_recipients: string; payout_emails_enabled: boolean; order_alerts_enabled: boolean; order_alert_recipients: string }
 function EmailSettings({ canEdit }: { canEdit: boolean }) {
   const s = useSettings(); const save = useSave(); const [v, setV] = React.useState<EmailCfg | null>(null); const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
-  React.useEffect(() => { if (s.data && !v) { const c = (s.data.email_settings ?? {}) as Partial<EmailCfg>; setV({ daily_report_enabled: c.daily_report_enabled !== false, daily_report_recipients: c.daily_report_recipients ?? '', payout_emails_enabled: c.payout_emails_enabled !== false }); } }, [s.data, v]);
+  React.useEffect(() => { if (s.data && !v) { const c = (s.data.email_settings ?? {}) as Partial<EmailCfg>; setV({ daily_report_enabled: c.daily_report_enabled !== false, daily_report_recipients: c.daily_report_recipients ?? '', payout_emails_enabled: c.payout_emails_enabled !== false, order_alerts_enabled: c.order_alerts_enabled !== false, order_alert_recipients: c.order_alert_recipients ?? '' }); } }, [s.data, v]);
   const logQ = useQuery({ queryKey: ['email-log'], queryFn: async () => ok(await supabase.from('email_log').select('id,kind,to_email,subject,status,error,created_at').order('created_at', { ascending: false }).limit(10)) as { id: string; kind: string; to_email: string; subject: string; status: string; error: string | null; created_at: string }[] });
   const test = useMutation({
     mutationFn: async () => { const { data, error } = await supabase.functions.invoke('daily-report', { body: {} }); if (error) throw new Error(error.message); if (data && data.ok === false) throw new Error(String(data.error ?? (data.failed ?? []).join('; ') ?? 'Failed')); return data as { sent?: string[]; skipped?: string }; },
@@ -87,6 +87,8 @@ function EmailSettings({ canEdit }: { canEdit: boolean }) {
     <Card><CardHeader><CardTitle>Email notifications</CardTitle></CardHeader><CardContent className="space-y-3">
       <Row label="Daily profit report to admins" hint="Every evening: today's orders, sales and profit for each business, plus this month so far." checked={v.daily_report_enabled} onChange={(b) => setV({ ...v, daily_report_enabled: b })} />
       <Field label="Report recipients" htmlFor="e-rec" hint="Separate several emails with commas."><Input id="e-rec" disabled={!canEdit} placeholder="usama@example.com, yousra@example.com" value={v.daily_report_recipients} onChange={(e) => setV({ ...v, daily_report_recipients: e.target.value })} /></Field>
+      <Row label="Email me when a new order arrives" hint="One email per new order (or a combined one if several arrive together), with the business, items and amount." checked={v.order_alerts_enabled} onChange={(b) => setV({ ...v, order_alerts_enabled: b })} />
+      <Field label="New-order alert recipients" htmlFor="e-oa" hint="Leave empty to use the report recipients above."><Input id="e-oa" disabled={!canEdit} placeholder="usama@example.com" value={v.order_alert_recipients} onChange={(e) => setV({ ...v, order_alert_recipients: e.target.value })} /></Field>
       <Row label="Email shareholders when a payout is released" hint="A receipt with the amount, month and payment details goes to the shareholder's saved email address." checked={v.payout_emails_enabled} onChange={(b) => setV({ ...v, payout_emails_enabled: b })} />
       <div className="flex flex-wrap gap-2">
         {canEdit && <Button loading={save.isPending} onClick={() => save.mutate({ email_settings: v }, { onSuccess: () => setMsg({ ok: true, text: 'Saved.' }) })}>Save</Button>}
