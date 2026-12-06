@@ -74,3 +74,6 @@
 @keyframes gallop { 0%,100% { translate: 0 0; rotate: -2deg; } 50% { translate: 0 -5px; rotate: 2deg; } }
 .race-gallop { animation: gallop .45s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .race-gallop { animation: none; } }
+@keyframes dream-fall { 0% { transform: translateY(-20px) rotate(0); opacity: 1; } 100% { transform: translateY(420px) rotate(540deg); opacity: .9; } }
+.dream-confetti { position: absolute; top: -10px; width: 8px; height: 14px; border-radius: 2px; animation: dream-fall 3.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .dream-confetti { animation: none; display: none; } }

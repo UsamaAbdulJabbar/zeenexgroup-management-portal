@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShoppingCart, Building2, LineChart, FileBarChart, Receipt, Landmark, Users, Network,
-  ShieldCheck, Trophy, Bot, ListChecks, Coins, Bell, ScrollText, Settings, type LucideIcon,
+  ShieldCheck, Trophy, Bot, ListChecks, Car, Coins, Bell, ScrollText, Settings, type LucideIcon,
 } from 'lucide-react';
 import type { PermissionModule } from '@/lib/permissions';
 
@@ -13,6 +13,7 @@ export interface NavItem {
 /** Sidebar order is the spec's navigation structure (part 4.2). */
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', path: '/', icon: LayoutDashboard, module: 'dashboard', phase: 10, description: 'Group performance across all businesses' },
+  { label: 'Dream Car', path: '/dream-car', icon: Car, module: 'dashboard', phase: 12, description: 'Our Lexus goal: profit opens the curtain' },
   { label: 'Daily Tasks', path: '/tasks', icon: ListChecks, module: null, phase: 12, description: 'Your checklist: listings, product fixes, social media' },
   { label: 'Sales & Orders', path: '/sales', icon: ShoppingCart, module: 'sales', phase: 4, description: 'Order records, supplier costs, profit and loss per order' },
   { label: 'Business Entities', path: '/entities', icon: Building2, module: 'business_entities', phase: 2, description: 'Manage businesses and their financial settings' },

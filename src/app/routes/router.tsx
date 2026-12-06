@@ -18,6 +18,7 @@ const OrderFormPage = React.lazy(() => import('@/modules/sales/OrderFormPage'));
 const OrderDetailPage = React.lazy(() => import('@/modules/sales/OrderDetailPage'));
 const AiTeamPage = React.lazy(() => import('@/modules/ai-team/AiTeamPage'));
 const TasksPage = React.lazy(() => import('@/modules/tasks/TasksPage'));
+const DreamCarPage = React.lazy(() => import('@/modules/dream/DreamCarPage'));
 const RaceCoursePage = React.lazy(() => import('@/modules/race/RaceCoursePage'));
 const SalesPerformancePage = React.lazy(() => import('@/modules/sales-performance/SalesPerformancePage'));
 const ReportsPage = React.lazy(() => import('@/modules/reports/ReportsPage'));
@@ -80,6 +81,7 @@ export const router = createBrowserRouter([
         { path: 'sales/:id/edit', element: guard('sales', <OrderFormPage />, 'edit') },
         { path: 'ai-team', element: guard('settings', <AiTeamPage />) },
         { path: 'tasks', element: <Lazy><TasksPage /></Lazy> },
+        { path: 'dream-car', element: guard('dashboard', <DreamCarPage />) },
         { path: 'race-course', element: guard('sales_performance', <RaceCoursePage />) },
         { path: 'sales-performance', element: guard('sales_performance', <SalesPerformancePage />) },
         { path: 'reports', element: guard('reports', <ReportsPage />) },
